@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maternal Care Unit &bull; Preeclampsia Telemetry Dashboard (TRL 4)</title>
+  <link rel="stylesheet" href="/static/css/clinical.css">
+</head>
+<body>
+
+  <!-- Top Regulatory Bar -->
+  <div class="regulatory-bar">
+    <div>
+      <span class="regulatory-badge">TRL 4 LABORATORY PROTOTYPE</span>
+      Experimental Telemetry Instrumentation &bull; NOT FOR DIRECT CLINICAL DIAGNOSIS &bull; Non-Cleared Research System
+    </div>
+    <div id="quality-gate-indicator" style="font-size:11px; font-weight:600;">
+      [OK] Signal Quality Nominal (Clean Beats)
+    </div>
+  </div>
+
+  <!-- Main Hospital Header -->
+  <header class="header-main">
+    <div class="brand-wrapper">
+      <img src="/static/assets/mother_child_header.png" alt="Maternal Monitoring" class="brand-logo" onerror="this.style.display='none'">
+      <div>
+        <div class="brand-title">
+          <span>Maternal Hemodynamic &amp; Preeclampsia Screening</span>
+          <span class="ward-chip">Ward 4B &bull; Bed 02</span>
+          <span class="liquid-metal-pill">TRL 4 Laboratory</span>
+        </div>
+        <div class="brand-subtitle">
+          Multimodal Wrist Wearable Prototype &bull; Real-time Arterial Telemetry &amp; Safety Rule Engine
+        </div>
+      </div>
+    </div>
+
+    <!-- Recorder Dock & Mode Controls -->
+    <div class="header-controls">
+      <!-- Live CSV Recorder Dock -->
+      <div class="recorder-bar">
+        <span id="rec-status-indicator"><span style="width:8px; height:8px; border-radius:50%; background:#94A3B8; display:inline-block;"></span> RECORDER IDLE</span>
+        <strong id="rec-timer-display" style="font-family:var(--font-mono);">00:00:00</strong>
+        <span id="rec-count-display" class="metric-tag" style="background:#FFFFFF; border:1px solid #CBD5E1;">0 samples</span>
+        <button id="btn-rec-start" class="btn btn-primary" style="padding:4px 9px; font-size:11px;">● Start Rec</button>
+        <button id="btn-rec-stop" class="btn btn-danger" style="padding:4px 9px; font-size:11px; display:none;">■ Stop Rec</button>
+        <button id="btn-rec-export" class="btn btn-outline" style="padding:4px 8px; font-size:11px;" title="Download Active CSV">📥 CSV</button>
+        <button id="btn-rec-preview" class="btn btn-outline" style="padding:4px 8px; font-size:11px;" title="Preview Logged Rows">👁️</button>
+      </div>
+
+      <div id="header-mode-badge" class="mode-badge sim">
+        <span class="rec-pulse-dot" style="background:var(--amber);"></span> SIMULATION MODE
+      </div>
+
+      <a href="/report/print" target="_blank" class="btn btn-navy" style="font-size:12px; padding:6px 12px;">
+        📄 Print Clinical Report
+      </a>
+    </div>
+  </header>
+
+  <!-- App Layout Container -->
+  <div class="app-container">
+
+    <!-- Collapsible Deep Navy Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <button id="btn-toggle-sidebar" class="sidebar-toggle-btn" title="Toggle Sidebar">◀</button>
+
+      <button class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">📊</span> <span class="nav-text">Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="live-monitoring">
+        <span class="nav-icon">📈</span> <span class="nav-text">Live Waveforms</span>
+      </button>
+      <button class="nav-item" data-page="blood-pressure">
+        <span class="nav-icon">🩺</span> <span class="nav-text">Blood Pressure</span>
+      </button>
+      <button class="nav-item" data-page="pregnancy-profile">
+        <span class="nav-icon">🤰</span> <span class="nav-text">Maternal Profile</span>
+      </button>
+      <button class="nav-item" data-page="symptoms">
+        <span class="nav-icon">⚠️</span> <span class="nav-text">Symptoms Intake</span>
+      </button>
+      <button class="nav-item" data-page="ai-risk">
+        <span class="nav-icon">🧠</span> <span class="nav-text">AI Risk &amp; Audit</span>
+      </button>
+      <button class="nav-item" data-page="history-reports">
+        <span class="nav-icon">📋</span> <span class="nav-text">History &amp; Logs</span>
+      </button>
+      <button class="nav-item" data-page="device-settings">
+        <span class="nav-icon">⚙️</span> <span class="nav-text">Device &amp; Scenarios</span>
+      </button>
+
+      <div class="nav-divider"></div>
+
+      <!-- Patient Summary Widget in Sidebar -->
+      <div class="sidebar-patient-widget">
+        <div class="patient-avatar-strip">
+          <div class="avatar-circle">M34</div>
+          <div>
+            <div style="font-weight:700; color:#F8FAFC;">Patient #PE-104</div>
+            <div style="font-size:10.5px; color:#94A3B8;">Primigravida &bull; Gestational: <strong id="val-gest-weeks">34 wks</strong></div>
+          </div>
+        </div>
+        <div style="font-size:10.5px; margin-top:4px;">40-Week Gestational Timeline:</div>
+        <div class="gestational-timeline-bar">
+          <div id="sidebar-gest-progress" class="gestational-progress" style="width: 85%;"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:9.5px; color:#64748B; margin-top:3px;">
+          <span>0w</span>
+          <span style="color:#FDE68A;">20w (Onset)</span>
+          <span>40w</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+
+      <!-- Dynamic Clinical Escalation Banner -->
+      <div id="clinical-decision-banner" class="decision-banner tier-GREEN">
+        <div>
+          <div id="decision-headline" class="decision-title">
+            <span class="rec-pulse-dot" style="background:currentColor;"></span> Reassuring physiological screening pattern
+          </div>
+          <div id="decision-subtext" class="decision-sub">
+            Status: GOOD — Guidance: Maintain routine antenatal appointments and seek medical review if symptoms arise.
+          </div>
+        </div>
+        <div>
+          <button class="btn btn-outline" onclick="switchPage('ai-risk')" style="font-size: 11px; background: rgba(255,255,255,0.7);">
+            Clinical Logic &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================================================================
+           PAGE 1: DASHBOARD
+           ================================================================== -->
+      <section id="page-dashboard" class="page-section">
+        
+        <!-- Vitals Metric Cards Grid -->
+        <div class="grid-cards">
+          <!-- Blood Pressure Card -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Cuff Blood Pressure</span>
+              <span class="metric-tag measured">MEASURED BP</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-bp" class="metric-value">122/78</span>
+              <span class="metric-unit">mmHg</span>
+            </div>
+            <div class="metric-sub">Upper-arm reference measurement</div>
+          </div>
+
+          <!-- Resting Heart Rate -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Resting Heart Rate</span>
+              <span class="metric-tag measured">MEASURED PPG</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-hr" class="metric-value">78</span>
+              <span class="metric-unit">bpm</span>
+            </div>
+            <div class="metric-sub">MAX30102 Optical Sensor</div>
+          </div>
+
+          <!-- Autonomic HRV -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Autonomic HRV (SDNN)</span>
+              <span class="metric-tag measured">MEASURED</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-hrv" class="metric-value">64</span>
+              <span class="metric-unit">ms</span>
+            </div>
+            <div class="metric-sub">Vagal / parasympathetic proxy</div>
+          </div>
+
+          <!-- SpO2 -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Estimated SpO2</span>
+              <span class="metric-tag measured">UNVALIDATED</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-spo2" class="metric-value">98%</span>
+              <span class="metric-unit">ratio</span>
+            </div>
+            <div class="metric-sub">Uncalibrated optical ratio</div>
+          </div>
+
+          <!-- PSI Screening Index -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Screening Index (PSI)</span>
+              <span class="metric-tag measured">HEURISTIC</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-psi" class="metric-value">24</span>
+              <span class="metric-unit">/100</span>
+            </div>
+            <div class="metric-sub">Vascular reflection + Autonomic</div>
+          </div>
+
+          <!-- Electrodermal Activity -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-label">Skin Conductance (GSR)</span>
+              <span class="metric-tag measured">MEASURED</span>
+            </div>
+            <div class="metric-value-wrap">
+              <span id="val-gsr" class="metric-value">3.4</span>
+              <span class="metric-unit">&mu;S</span>
+            </div>
+            <div class="metric-sub">Grove GSR electrodermal tone</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Dashboard Centerpiece -->
+        <div style="display:grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+          
+          <!-- Live Oscilloscope Preview Panel -->
+          <div class="content-card">
+            <div class="card-title">
+              <span>Arterial Photoplethysmogram (Pleth Waveform)</span>
+              <div style="display:flex; gap:8px;">
+                <span class="telemetry-badge">100 Hz Continuous</span>
+                <span class="telemetry-badge">NLMS Active</span>
+              </div>
+            </div>
+
+            <!-- Oscilloscope Display Canvas -->
+            <div class="telemetry-screen">
+              <div class="telemetry-header">
+                <span>CHANNEL: OPTICAL IR (880nm)</span>
+                <span>SWEEP: CONTINUOUS REAL-TIME</span>
+                <span>SCALE: NORMALIZED AC</span>
+              </div>
+              <canvas id="canvas-mini-ppg" class="live-waveform" height="140"></canvas>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px; color:var(--text-muted);">
+              <div>Movement Acceleration: <strong id="val-motion">0.01 g</strong> (Still)</div>
+              <div>Arterial Stiffness Proxy: <strong id="val-spi">18/100</strong> (Low)</div>
+              <button class="btn btn-outline" onclick="switchPage('live-monitoring')">
+                Full 4-Channel Telemetry &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Hospital Live Activity Feed & Quick Actions -->
+          <div class="content-card">
+            <div class="card-title">
+              <span>Hospital Live Activity Feed</span>
+              <span class="metric-tag measured">WARD 4B LOG</span>
+            </div>
+
+            <div id="live-activity-feed" class="activity-feed-list">
+              <!-- Dynamically populated -->
+            </div>
+
+            <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border-card); display:flex; flex-direction:column; gap:8px;">
+              <button class="btn btn-navy" onclick="switchPage('blood-pressure')">
+                🩺 Manage Blood Pressure Inputs
+              </button>
+              <button class="btn btn-outline" onclick="switchPage('symptoms')">
+                ⚠️ Assess Warning Symptoms
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ==================================================================
+           PAGE 2: LIVE MONITORING (FULL 4-CHANNEL OSCILLOSCOPE)
+           ================================================================== -->
+      <section id="page-live-monitoring" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Hospital Telemetry Screen &bull; High-Speed Waveform Traces</span>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span class="telemetry-badge">100 Hz Synchronous Stream</span>
+              <span class="metric-tag measured">CALIBRATED MEDICAL UNITS</span>
+            </div>
+          </div>
+
+          <!-- Channel 1: PPG IR -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:3px; color:#0E7490;">
+              <span>1. OPTICAL PLETHYSMOGRAM (MAX30102 PPG IR) &bull; Systolic Peaks &amp; Dicrotic Notch</span>
+              <span class="telemetry-badge">[HARDWARE/CALIBRATED SIMULATION]</span>
+            </div>
+            <div class="telemetry-screen">
+              <canvas id="canvas-live-ppg" class="live-waveform" height="115"></canvas>
+            </div>
+          </div>
+
+          <!-- Channel 2: Lead-I Cardiac ECG -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--emerald-dark);">
+              <span>2. CARDIAC ECG (LEAD I) &bull; Synchronized R-Peak Telemetry (1.25 mV Scale)</span>
+              <span class="telemetry-badge">[PROPOSED MAX86176 AFE BENCHMARK &bull; SYNTHETIC]</span>
+            </div>
+            <div class="telemetry-screen">
+              <canvas id="canvas-live-ecg" class="live-waveform" height="110"></canvas>
+            </div>
+          </div>
+
+          <!-- Channel 3: Electrodermal GSR -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:3px; color:#6D28D9;">
+              <span>3. ELECTRODERMAL ACTIVITY (GROVE GSR) &bull; Tonic Conductance &amp; Phasic Arousal (&mu;S)</span>
+              <span class="telemetry-badge">[ACTIVE SENSOR &bull; 0.5 - 15 &mu;S]</span>
+            </div>
+            <div class="telemetry-screen">
+              <canvas id="canvas-live-gsr" class="live-waveform" height="95"></canvas>
+            </div>
+          </div>
+
+          <!-- Channel 4: MPU6050 Accelerometer Reference -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:3px; color:var(--amber-dark);">
+              <span>4. INERTIAL MOTION (MPU6050 3-AXIS ACCEL) &bull; Adaptive NLMS Noise Cancellation Reference</span>
+              <span class="telemetry-badge">[ACTIVE &bull; ±0.3 g Dynamic]</span>
+            </div>
+            <div class="telemetry-screen">
+              <canvas id="canvas-live-mpu" class="live-waveform" height="95"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 3: MODULAR BLOOD PRESSURE INTEGRATION
+           ================================================================== -->
+      <section id="page-blood-pressure" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Blood Pressure Telemetry &amp; Wrist Integration Architecture</span>
+            <span class="metric-tag measured">CLINICAL METHODOLOGY</span>
+          </div>
+
+          <div style="background:#FFFBEB; border-left:4px solid var(--amber); padding:10px 14px; border-radius:4px; font-size:12px; color:#92400E; margin-bottom:18px;">
+            <strong>MANDATORY REGULATORY DISCLOSURE:</strong> An optical PPG sensor or unactuated wrist piezoresistive transducer <em>CANNOT</em> measure validated blood pressure alone. High-confidence diagnosis of gestational hypertension requires a calibrated upper-arm cuff with inflatable bladder. PTT and morphology estimators must be clearly labeled as experimental estimates.
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            
+            <!-- Method 1: Validated Upper-Arm Cuff -->
+            <div class="card" style="border-top:4px solid var(--emerald); padding:16px;">
+              <div style="font-size:11px; font-weight:700; color:var(--emerald-dark); text-transform:uppercase;">Method 1 (Implemented &amp; Validated)</div>
+              <div style="font-size:16px; font-weight:700; margin:4px 0;">Validated Upper-Arm Cuff (Manual / Bluetooth)</div>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+                Enter readings taken with an ISO 81060-2 certified upper-arm sphygmomanometer (seated, arm rested at heart level).
+              </p>
+
+              <div style="display:flex; gap:10px; margin-bottom:12px;">
+                <div style="flex:1;">
+                  <label class="form-label">Systolic (mmHg)</label>
+                  <input type="number" id="input-cuff-sys" class="form-control" value="122" min="70" max="240">
+                </div>
+                <div style="flex:1;">
+                  <label class="form-label">Diastolic (mmHg)</label>
+                  <input type="number" id="input-cuff-dia" class="form-control" value="78" min="40" max="150">
+                </div>
+              </div>
+
+              <button id="btn-save-manual-bp" class="btn btn-primary" style="width:100%;">
+                💾 Update Validated Cuff Reading
+              </button>
+            </div>
+
+            <!-- Method 2: Planned Wrist Pulse Transit Time (PTT) -->
+            <div class="card" style="border-top:4px solid var(--cyan); padding:16px;">
+              <div style="font-size:11px; font-weight:700; color:#0E7490; text-transform:uppercase;">Method 2 (Planned Wrist PTT Architecture)</div>
+              <div style="font-size:16px; font-weight:700; margin:4px 0;">Pulse Transit Time (PTT) Research Estimator</div>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+                Calculates estimated blood pressure from simultaneous ECG R-peak (MAX86176) to optical PPG peak (MAX30102): <em>BP = a &bull; ln(PTT) + b</em>.
+              </p>
+
+              <div style="display:flex; gap:10px; align-items:flex-end;">
+                <div style="flex:1;">
+                  <label class="form-label">Test PTT Interval (ms)</label>
+                  <input type="number" id="input-test-ptt" class="form-control" value="220" step="5">
+                </div>
+                <button id="btn-test-ptt" class="btn btn-navy" style="white-space:nowrap;">Run PTT Model</button>
+              </div>
+
+              <div id="ptt-result-display">
+                <!-- PTT output rendered here -->
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Future Hardware Integration Roadmaps -->
+          <div style="margin-top:20px;">
+            <div style="font-weight:700; margin-bottom:8px;">Future Wrist Blood Pressure Sensor Pathways</div>
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Hardware Sensor</th>
+                  <th>Clinical Status</th>
+                  <th>Standard Error</th>
+                  <th>Calibration Dependency</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Upper-Arm Cuff</strong></td>
+                  <td>Certified Oscillometric NIBP</td>
+                  <td><span class="metric-tag measured">CLINICAL REFERENCE</span></td>
+                  <td>&plusmn;3.0 mmHg (AAMI Validated)</td>
+                  <td>Annual clinic calibration</td>
+                </tr>
+                <tr>
+                  <td><strong>Wrist PTT</strong></td>
+                  <td>MAX86176 ECG + MAX30102 PPG</td>
+                  <td><span class="metric-tag simulated">PROPOSED RESEARCH MODEL</span></td>
+                  <td>&plusmn;8.5 mmHg (Estimated)</td>
+                  <td>Individual cuff reference required</td>
+                </tr>
+                <tr>
+                  <td><strong>Wrist Applanation</strong></td>
+                  <td>Merit Piezoresistive Transducer</td>
+                  <td><span class="metric-tag simulated">AWAITING PNEUMATIC WRIST CUFF</span></td>
+                  <td>Pending hardware prototyping</td>
+                  <td>Pneumatic hold-down pressure needed</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 4: PREGNANCY PROFILE
+           ================================================================== -->
+      <section id="page-pregnancy-profile" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Maternal Pregnancy Profile &amp; Clinical History</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-outline btn-load-preset" data-preset="normal">Normal Preset</button>
+              <button class="btn btn-outline btn-load-preset" data-preset="borderline">Borderline Preset</button>
+              <button class="btn btn-outline btn-load-preset" data-preset="preeclampsia">Preeclampsia Preset</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div>
+              <div class="form-group">
+                <label class="form-label" for="input-weeks">Gestational Age (Weeks Completed)</label>
+                <input type="number" id="input-weeks" class="form-control" value="34" min="4" max="42">
+                <small style="color:var(--text-muted); font-size:11px;">
+                  Preeclampsia diagnostic criteria apply after <strong>20 completed weeks</strong>.
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Validated Arm Cuff Blood Pressure</label>
+                <div style="display:flex; gap:10px;">
+                  <input type="number" id="input-sys-bp" class="form-control" value="122" placeholder="Systolic">
+                  <span style="font-weight:bold; align-self:center;">/</span>
+                  <input type="number" id="input-dia-bp" class="form-control" value="78" placeholder="Diastolic">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="input-profile-notes">Clinical Diary / Midwife Notes</label>
+                <textarea id="input-profile-notes" class="form-control" rows="3" placeholder="Log patient maternal notes or antenatal clinic comments..."></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="form-label">Clinical Risk Factors (NICE / ISSHP Guidelines)</label>
+              <div class="form-checkbox-group">
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="first_pregnancy" checked>
+                  <div><strong>First pregnancy (Primigravida)</strong><div style="font-size:10.5px; color:var(--text-muted);">Moderate risk (+1.0 pt)</div></div>
+                </label>
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="prev_pe">
+                  <div><strong>Prior preeclampsia</strong><div style="font-size:10.5px; color:var(--text-muted);">High clinical risk (+2.0 pts)</div></div>
+                </label>
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="chronic_htn">
+                  <div><strong>Chronic hypertension</strong><div style="font-size:10.5px; color:var(--text-muted);">Pre-existing elevated BP (+2.0 pts)</div></div>
+                </label>
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="diabetes">
+                  <div><strong>Pre-existing diabetes</strong><div style="font-size:10.5px; color:var(--text-muted);">Type 1 or 2 (+1.5 pts)</div></div>
+                </label>
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="multiples">
+                  <div><strong>Multiple pregnancy (twins)</strong><div style="font-size:10.5px; color:var(--text-muted);">Placental mass (+1.0 pt)</div></div>
+                </label>
+                <label class="checkbox-tile">
+                  <input type="checkbox" name="risk_factor" value="age35">
+                  <div><strong>Maternal age &ge; 35 years</strong><div style="font-size:10.5px; color:var(--text-muted);">Advanced age (+0.5 pt)</div></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--border-card); display:flex; justify-content:flex-end;">
+            <button id="btn-save-profile" class="btn btn-primary" style="padding:8px 22px;">
+              💾 Save Profile &amp; Update Safety Rules
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 5: SYMPTOMS
+           ================================================================== -->
+      <section id="page-symptoms" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Maternal Symptoms Intake &amp; Red-Flag Escalation</span>
+            <span class="metric-tag alert" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5;">SAFETY PRECEDENCE OVERRIDE</span>
+          </div>
+
+          <!-- Red-Flag Urgent Checklist -->
+          <div style="margin-bottom:20px;">
+            <div style="font-size:13.5px; font-weight:700; color:var(--alert-red); margin-bottom:8px;">
+              🚨 Red-Flag Urgent Symptoms (Immediate Obstetric Escalation)
+            </div>
+            <div class="form-checkbox-group">
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="severe_headache">
+                <div><strong>Severe or persistent headache</strong><div style="font-size:10.5px; color:var(--text-muted);">Unresponsive to simple analgesics</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="vision">
+                <div><strong>Visual disturbances / flashing scotoma</strong><div style="font-size:10.5px; color:var(--text-muted);">Blurred vision, spots or flashing lights</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="upper_pain">
+                <div><strong>Upper right abdominal / epigastric pain</strong><div style="font-size:10.5px; color:var(--text-muted);">Hepatic distension sign</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="breathless">
+                <div><strong>Shortness of breath / dyspnea</strong><div style="font-size:10.5px; color:var(--text-muted);">Pulmonary congestion warning</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="fetal">
+                <div><strong>Markedly reduced fetal movements</strong><div style="font-size:10.5px; color:var(--text-muted);">Fetal well-being warning sign</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--alert-red);">
+                <input type="checkbox" name="symptom_check" value="bleeding">
+                <div><strong>Vaginal bleeding</strong><div style="font-size:10.5px; color:var(--text-muted);">Obstetric emergency</div></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Secondary Watch Symptoms -->
+          <div style="margin-bottom:20px;">
+            <div style="font-size:13.5px; font-weight:700; color:var(--amber-dark); margin-bottom:8px;">
+              ⚠️ Secondary Watch Symptoms (Same-day Midwife Notification)
+            </div>
+            <div class="form-checkbox-group">
+              <label class="checkbox-tile" style="border-left:3px solid var(--amber);">
+                <input type="checkbox" name="symptom_check" value="swelling">
+                <div><strong>Sudden swelling of face / hands</strong><div style="font-size:10.5px; color:var(--text-muted);">Rapid fluid retention (non-dependent edema)</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--amber);">
+                <input type="checkbox" name="symptom_check" value="headache">
+                <div><strong>Mild or new headache</strong><div style="font-size:10.5px; color:var(--text-muted);">New onset maternal headache</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--amber);">
+                <input type="checkbox" name="symptom_check" value="nausea">
+                <div><strong>New nausea / vomiting</strong><div style="font-size:10.5px; color:var(--text-muted);">Late pregnancy recurrence</div></div>
+              </label>
+              <label class="checkbox-tile" style="border-left:3px solid var(--amber);">
+                <input type="checkbox" name="symptom_check" value="less_urine">
+                <div><strong>Reduced urine output</strong><div style="font-size:10.5px; color:var(--text-muted);">Oliguria / renal involvement</div></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Natural Language Symptom Scanner -->
+          <div class="content-card" style="background:var(--bg-app); border:1px solid var(--border-card);">
+            <div style="font-weight:700; color:#0F172A; margin-bottom:6px;">🩺 Natural Language Symptom Scanner (with Negation Intelligence)</div>
+            <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+              Type how you feel in free text (e.g. <em>"I've got a bad headache and blurry vision, but no vomiting and no swelling"</em>).
+            </p>
+            <div style="display:flex; gap:10px;">
+              <input type="text" id="input-symptom-text" class="form-control" placeholder="Describe maternal sensations or symptoms...">
+              <button id="btn-scan-symptoms" class="btn btn-navy" style="white-space:nowrap;">Scan Free Text</button>
+            </div>
+            <div id="scan-results-box" style="margin-top:10px; font-size:12px;"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 6: AI RISK ASSESSMENT & SCIENTIFIC AUDIT
+           ================================================================== -->
+      <section id="page-ai-risk" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Interpretable AI Risk Modeling &amp; Scientific Data Audit</span>
+            <span class="metric-tag measured">RIGOROUS VALIDATION</span>
+          </div>
+
+          <!-- Honest Scientific Audit Notice -->
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; padding:12px 16px; border-radius:6px; font-size:12px; line-height:1.6; margin-bottom:20px;">
+            <strong>HONEST CLINICAL AUDIT DISCLOSURE:</strong>
+            The machine learning models are trained on the <em>UCI Maternal Health Risk Dataset (1,014 clinical records)</em>.
+            Auditing reveals that <strong>562 rows (55.4%) are duplicate feature vectors</strong>. Evaluating without deduplication causes data leakage between train and test sets. Below, we report performance on BOTH the standard cohort AND a strict deduplicated cohort, compared against clinical guideline rules and dummy baselines.
+          </div>
+
+          <!-- Comparative Evaluation Table -->
+          <div style="margin-bottom:24px;">
+            <div style="font-weight:700; margin-bottom:8px;">Empirical Model Performance vs Baselines</div>
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Evaluation Cohort / Model</th>
+                  <th>Sensitivity (Recall for High Risk)</th>
+                  <th>Specificity</th>
+                  <th>Precision (PPV)</th>
+                  <th>Brier Score / ROC-AUC</th>
+                  <th>Methodological Assessment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Standard Full Cohort (Random Forest)</strong></td>
+                  <td><strong id="ml-sens-std">90.9%</strong></td>
+                  <td><strong id="ml-spec-std">98.6%</strong></td>
+                  <td>96.2%</td>
+                  <td>Brier: <strong id="ml-brier-std">0.0409</strong> | AUC: <strong id="ml-auc-std">0.891</strong></td>
+                  <td><span class="metric-tag alert">Subject to duplicate vector leakage</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Deduplicated Cohort (Strict Patient Split)</strong></td>
+                  <td><strong id="ml-sens-dedup">69.6%</strong></td>
+                  <td><strong id="ml-spec-dedup">97.1%</strong></td>
+                  <td><strong id="ml-prec-dedup">88.9%</strong></td>
+                  <td>Brier: 0.0832 | F1: 0.640</td>
+                  <td><span class="metric-tag measured">Leakage-Free Clinical Benchmark</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Clinical BP Rule Alone (&ge;140/90 mmHg)</strong></td>
+                  <td><strong id="ml-sens-rule">58.5%</strong></td>
+                  <td><strong id="ml-spec-rule">82.5%</strong></td>
+                  <td>55.0%</td>
+                  <td>Deterministic Guideline</td>
+                  <td><span class="metric-tag entered">Standard ACOG Threshold Baseline</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Majority Class Dummy Baseline</strong></td>
+                  <td>0.0%</td>
+                  <td>100.0%</td>
+                  <td>0.0%</td>
+                  <td>Accuracy: 51.6%</td>
+                  <td><span class="metric-tag" style="background:#E2E8F0;">Zero-skill reference</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Feature Influence Table -->
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+            <div class="card" style="padding:14px;">
+              <div style="font-weight:700; margin-bottom:8px;">Random Forest Feature Importance (MDI)</div>
+              <table class="clinical-table">
+                <thead>
+                  <tr><th>Feature</th><th>Weight</th><th>Relative Influence</th></tr>
+                </thead>
+                <tbody id="table-importances-body">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card" style="padding:14px;">
+              <div style="font-weight:700; margin-bottom:8px;">DoctorMaternal Local Explainer (Ollama)</div>
+              <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">
+                Transparent explanation combining sensor reflections, HRV, and clinical safety thresholds:
+              </p>
+              <div style="display:flex; gap:8px; margin-bottom:10px;">
+                <input type="text" id="input-ai-query" class="form-control" placeholder="Ask about live status, BP risk, or waveform pattern...">
+                <button id="btn-ask-ai" class="btn btn-navy" style="white-space:nowrap;">Explain Status</button>
+              </div>
+              <div id="ai-response-text" style="font-size:12px; line-height:1.6; background:var(--bg-app); padding:10px; border-radius:6px; min-height:80px; max-height:160px; overflow-y:auto;">
+                Press "Explain Status" to generate a clinical narrative explaining sensor findings, blood pressure, and next clinical steps.
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 7: HISTORY & REPORTS
+           ================================================================== -->
+      <section id="page-history-reports" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Historical Screening Sessions &amp; Export Center</span>
+            <div style="display:flex; gap:8px;">
+              <button id="btn-save-session" class="btn btn-outline">💾 Save Current Session</button>
+              <button id="btn-rec-export-page" class="btn btn-outline" onclick="window.location.href='/api/recorder/export'">📥 Download CSV Data</button>
+              <a href="/report/print" target="_blank" class="btn btn-primary">📄 Export Clinical PDF Report</a>
+            </div>
+          </div>
+
+          <table class="clinical-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Gestational Age</th>
+                <th>Cuff Blood Pressure</th>
+                <th>Heart Rate</th>
+                <th>Screening PSI</th>
+                <th>Clinical Status</th>
+                <th>Mode</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           PAGE 8: DEVICE SETTINGS & SCENARIOS
+           ================================================================== -->
+      <section id="page-device-settings" class="page-section" style="display:none;">
+        <div class="content-card">
+          <div class="card-title">
+            <span>Hardware Configuration &amp; 6 Synthetic Clinical Scenarios</span>
+            <span class="metric-tag measured">TRL 4 LAB BENCH</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+            
+            <!-- Operating Mode -->
+            <div class="card" style="padding:16px;">
+              <div style="font-weight:700; margin-bottom:10px;">Operating Mode</div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="radio" name="operating_mode" id="radio-mode-sim" value="SIMULATION" checked>
+                  <div>
+                    <strong>Simulation Mode (Calibrated Hemodynamic Models)</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">Generates physiologically calibrated 100 Hz multi-sensor waveforms.</div>
+                  </div>
+                </label>
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="radio" name="operating_mode" id="radio-mode-hw" value="HARDWARE">
+                  <div>
+                    <strong>Hardware Mode (Real ESP32 USB Serial Stream)</strong>
+                    <div style="font-size:11px; color:var(--text-muted);">Direct serial connection to ESP32 DevKit at 115200 baud.</div>
+                  </div>
+                </label>
+              </div>
+
+              <div style="margin-top:14px; padding-top:10px; border-top:1px solid var(--border-card);">
+                <label class="form-label" for="select-com-port">USB Serial COM Port</label>
+                <div style="display:flex; gap:8px;">
+                  <select id="select-com-port" class="form-control" style="flex:1;">
+                    <option value="">Scanning for COM ports...</option>
+                  </select>
+                  <button class="btn btn-outline" onclick="fetchPorts()">Refresh</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simulation Scenarios -->
+            <div class="card" style="padding:16px;">
+              <div style="font-weight:700; margin-bottom:10px;">Simulation Scenarios (6 Realistic Test Profiles)</div>
+              <div class="form-group">
+                <label class="form-label" for="select-sim-scenario">Select Scenario</label>
+                <select id="select-sim-scenario" class="form-control">
+                  <option value="normal">1. Normal Pregnancy (Vasodilated, HR ~78, SDNN ~70ms, SPI ~18)</option>
+                  <option value="borderline">2. Borderline Pregnancy (Mild reflection, HR ~84, SDNN ~45ms, SPI ~48)</option>
+                  <option value="preeclampsia">3. Preeclampsia-like (Elevated reflection, HR ~92, SDNN ~22ms, SPI ~74)</option>
+                  <option value="motion_artifact">4. Motion Artifact &amp; Shaking (RMS &gt;0.15g, NLMS active &rarr; HOLD STILL)</option>
+                  <option value="missing_signal">5. Missing Signal / Sensor Off (IR &lt;5,000 counts, GSR open &rarr; NO FINGER)</option>
+                  <option value="invalid_readings">6. Invalid Readings / Saturation (ADC clipped at 262,143 counts)</option>
+                </select>
+              </div>
+
+              <div style="display:flex; gap:14px; margin-top:8px;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+                  <input type="checkbox" id="check-sim-stress"> Sympathetic Autonomic Stress
+                </label>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Hardware Inventory Table -->
+          <div>
+            <div style="font-weight:700; margin-bottom:8px;">Hardware Sensor Inventory &amp; Clinical Reality</div>
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Sensor</th>
+                  <th>Clinical Function</th>
+                  <th>Interface</th>
+                  <th>Sample Rate</th>
+                  <th>Current TRL Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>MAX30102</strong></td>
+                  <td>Dual optical PPG (IR/Red) for pulse contour, HRV &amp; stiffness proxy</td>
+                  <td>I2C (0x57)</td>
+                  <td>100 Hz</td>
+                  <td><span class="metric-tag measured">ACTIVE / SUPPORTED</span></td>
+                </tr>
+                <tr>
+                  <td><strong>MPU6050</strong></td>
+                  <td>6-axis IMU for motion detection &amp; NLMS adaptive filter reference</td>
+                  <td>I2C (0x68)</td>
+                  <td>100 Hz</td>
+                  <td><span class="metric-tag measured">ACTIVE / SUPPORTED</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Grove GSR</strong></td>
+                  <td>Skin conductance for sympathetic autonomic tone &amp; stress tracking</td>
+                  <td>ADC GPIO34</td>
+                  <td>100 Hz</td>
+                  <td><span class="metric-tag measured">ACTIVE / SUPPORTED</span></td>
+                </tr>
+                <tr>
+                  <td><strong>MAX86176</strong></td>
+                  <td>Dual optical PPG + Lead-I ECG AFE for simultaneous PTT</td>
+                  <td>SPI / I2C</td>
+                  <td>250 Hz</td>
+                  <td><span class="metric-tag simulated">PROPOSED TRL 5 (BENCHMARK PREVIEW)</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Merit Pressure Transducer</strong></td>
+                  <td>Piezoresistive pressure transducer</td>
+                  <td>Analog / I2C</td>
+                  <td>50 Hz</td>
+                  <td><span class="metric-tag alert">CANNOT MEASURE BP WITHOUT PNEUMATIC CUFF</span></td>
+                </tr>
+                <tr>
+                  <td><strong>MAX30205</strong></td>
+                  <td>Clinical digital peripheral thermometer (&plusmn;0.1&deg;C)</td>
+                  <td>I2C (0x48)</td>
+                  <td>1 Hz</td>
+                  <td><span class="metric-tag simulated">PROPOSED TRL 5</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Live Recorder Data Preview Modal -->
+  <div id="modal-recorder-preview" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="font-size:16px; color:#0F172A;">Live CSV Session Data Preview (Last 50 Rows)</h3>
+        <button class="btn btn-outline" onclick="closeRecorderPreviewModal()">✕ Close</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        Real-time time-series buffer capturing 46 multi-channel parameters at 100 Hz.
+      </p>
+      <table class="clinical-table">
+        <thead>
+          <tr>
+            <th>Elapsed</th>
+            <th>Raw IR (Counts)</th>
+            <th>ECG (mV)</th>
+            <th>GSR (&mu;S)</th>
+            <th>Heart Rate</th>
+            <th>Cuff BP</th>
+            <th>Safety Status</th>
+          </tr>
+        </thead>
+        <tbody id="table-preview-body">
+          <!-- Dynamically populated -->
+        </tbody>
+      </table>
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-outline" onclick="closeRecorderPreviewModal()">Close</button>
+        <button class="btn btn-primary" onclick="window.location.href='/api/recorder/export'">📥 Download Full CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

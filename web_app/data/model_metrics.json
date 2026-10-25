@@ -1,0 +1,159 @@
+{
+  "dataset_name": "UCI Maternal Health Risk Dataset (Ahmed et al., 2020)",
+  "dataset_audit": {
+    "total_records": 1014,
+    "duplicate_records": 562,
+    "unique_records": 452,
+    "duplicate_ratio_pct": 55.4,
+    "outliers_cleaned": "HeartRate < 40 bpm replaced with median 76 bpm",
+    "clinical_limitation": "Dataset reflects general gestational/mortality health risk in rural clinics; it DOES NOT contain proteinuria, gestational age >=20w confirmation, or biochemical preeclampsia markers. AI outputs represent maternal risk patterns, NOT diagnostic confirmation."
+  },
+  "baselines": {
+    "dummy_majority_classifier_accuracy": 0.5165,
+    "clinical_guideline_bp_rule": {
+      "rule": "Systolic >= 140 or Diastolic >= 90 mmHg -> High Risk",
+      "sensitivity": 0.5846,
+      "specificity": 0.8248,
+      "precision": 0.5502,
+      "false_alarm_rate": 0.1752
+    }
+  },
+  "deduplicated_holdout_evaluation": {
+    "tp": 16,
+    "fn": 7,
+    "tn": 66,
+    "fp": 2,
+    "sensitivity": 0.6957,
+    "specificity": 0.9706,
+    "precision": 0.8889,
+    "false_alarm_rate": 0.0294,
+    "brier_score": 0.0832,
+    "accuracy": 0.7033,
+    "f1_macro": 0.6395,
+    "n_train": 361,
+    "n_test": 91
+  },
+  "standard_full_cohort_evaluations": {
+    "RandomForest": {
+      "accuracy": 0.7537,
+      "balanced_accuracy": 0.7613,
+      "f1_macro": 0.7655,
+      "sensitivity_high_risk": 0.9091,
+      "specificity_high_risk": 0.9865,
+      "precision_high_risk": 0.9615,
+      "false_alarm_rate": 0.0135,
+      "brier_score_high_risk": 0.0409,
+      "roc_auc_ovr": 0.891,
+      "cv_5fold_sensitivity_mean": 0.8431,
+      "cv_5fold_specificity_mean": 0.9545,
+      "confusion_matrix": [
+        [
+          63,
+          18,
+          0
+        ],
+        [
+          25,
+          40,
+          2
+        ],
+        [
+          2,
+          3,
+          50
+        ]
+      ],
+      "classes": [
+        "low risk",
+        "mid risk",
+        "high risk"
+      ]
+    },
+    "LogisticRegression": {
+      "accuracy": 0.5911,
+      "balanced_accuracy": 0.5983,
+      "f1_macro": 0.5846,
+      "sensitivity_high_risk": 0.8,
+      "specificity_high_risk": 0.8716,
+      "precision_high_risk": 0.6984,
+      "false_alarm_rate": 0.1284,
+      "brier_score_high_risk": 0.0889,
+      "roc_auc_ovr": 0.7894,
+      "cv_5fold_sensitivity_mean": 0.7465,
+      "cv_5fold_specificity_mean": 0.8906,
+      "confusion_matrix": [
+        [
+          54,
+          19,
+          8
+        ],
+        [
+          34,
+          22,
+          11
+        ],
+        [
+          1,
+          10,
+          44
+        ]
+      ],
+      "classes": [
+        "low risk",
+        "mid risk",
+        "high risk"
+      ]
+    },
+    "GradientBoosting": {
+      "accuracy": 0.7488,
+      "balanced_accuracy": 0.7528,
+      "f1_macro": 0.7608,
+      "sensitivity_high_risk": 0.8364,
+      "specificity_high_risk": 0.9865,
+      "precision_high_risk": 0.9583,
+      "false_alarm_rate": 0.0135,
+      "brier_score_high_risk": 0.04,
+      "roc_auc_ovr": 0.914,
+      "cv_5fold_sensitivity_mean": 0.8337,
+      "cv_5fold_specificity_mean": 0.9629,
+      "confusion_matrix": [
+        [
+          62,
+          19,
+          0
+        ],
+        [
+          21,
+          44,
+          2
+        ],
+        [
+          2,
+          7,
+          46
+        ]
+      ],
+      "classes": [
+        "low risk",
+        "mid risk",
+        "high risk"
+      ]
+    }
+  },
+  "random_forest_feature_importance": {
+    "BS": 0.3705,
+    "SystolicBP": 0.2648,
+    "DiastolicBP": 0.1186,
+    "Age": 0.1052,
+    "HeartRate": 0.0708,
+    "BodyTemp": 0.0702
+  },
+  "logistic_regression_odds_ratios_high_risk": {
+    "Age": 0.867,
+    "SystolicBP": 1.574,
+    "DiastolicBP": 1.564,
+    "BS": 3.116,
+    "BodyTemp": 1.831,
+    "HeartRate": 1.351
+  }
+}

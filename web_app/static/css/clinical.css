@@ -1,0 +1,838 @@
+/* ==========================================================================
+   clinical.css - Hospital Maternal-Monitoring Design System (TRL 4)
+   Deep Navy Navigation | Clean Hospital White/Slate Panels | Sage-Green & Clinical Red
+   Inspired by 21st.dev Dashboard & App-1 Component Architecture
+   ========================================================================== */
+
+:root {
+  /* Deep Navy Hospital Navigation */
+  --nav-bg: #090D16;
+  --nav-surface: #0F172A;
+  --nav-border: #1E293B;
+  --nav-hover: #1E293B;
+  --nav-text: #94A3B8;
+  --nav-text-active: #F8FAFC;
+  --nav-active-glow: rgba(16, 185, 129, 0.15);
+  
+  /* Clinical Status Colors */
+  --emerald: #10B981;
+  --emerald-dark: #059669;
+  --emerald-light: #ECFDF5;
+  --emerald-border: #A7F3D0;
+  
+  --amber: #F59E0B;
+  --amber-dark: #D97706;
+  --amber-light: #FFFBEB;
+  --amber-border: #FDE68A;
+  
+  --alert-red: #EF4444;
+  --alert-red-dark: #DC2626;
+  --alert-red-light: #FEF2F2;
+  --alert-red-border: #FECACA;
+  
+  --cyan: #06B6D4;
+  --cyan-light: #ECFEFF;
+  --violet: #8B5CF6;
+  --violet-light: #F5F3FF;
+  --slate: #64748B;
+  --slate-dark: #334155;
+  --slate-light: #F1F5F9;
+
+  /* App Surfaces & Backgrounds */
+  --bg-app: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --border-card: #E2E8F0;
+  --border-subtle: #F1F5F9;
+  
+  /* Typography */
+  --text-main: #0F172A;
+  --text-muted: #64748B;
+  --text-subtle: #94A3B8;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-subtle: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  --shadow-card: 0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.03);
+  --shadow-float: 0 10px 25px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  line-height: 1.5;
+  font-size: 13.5px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --------------------------------------------------------------------------
+   Top Regulatory & Clinical Banner
+   -------------------------------------------------------------------------- */
+.regulatory-bar {
+  background: #0F172A;
+  color: #CBD5E1;
+  font-size: 11px;
+  padding: 6px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--nav-border);
+}
+
+.regulatory-badge {
+  background: rgba(239, 68, 68, 0.2);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-right: 8px;
+}
+
+.header-main {
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border-card);
+  padding: 10px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: var(--shadow-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.brand-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-logo {
+  height: 38px;
+  width: auto;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-subtle);
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0F172A;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ward-chip {
+  font-size: 10.5px;
+  font-weight: 600;
+  background: var(--slate-light);
+  color: var(--slate-dark);
+  padding: 2px 7px;
+  border-radius: 12px;
+  border: 1px solid var(--border-card);
+}
+
+.brand-subtitle {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Recording Status Bar
+   -------------------------------------------------------------------------- */
+.recorder-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--slate-light);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border-card);
+  font-size: 12px;
+}
+
+.rec-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--alert-red);
+  box-shadow: 0 0 0 rgba(239, 68, 68, 0.4);
+  animation: rec-pulse 1.2s infinite;
+}
+
+@keyframes rec-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+.mode-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.mode-badge.sim {
+  background: var(--amber-light);
+  color: var(--amber-dark);
+  border: 1px solid var(--amber-border);
+}
+
+.mode-badge.hw {
+  background: var(--emerald-light);
+  color: var(--emerald-dark);
+  border: 1px solid var(--emerald-border);
+}
+
+/* --------------------------------------------------------------------------
+   App Container & Collapsible Deep Navy Sidebar
+   -------------------------------------------------------------------------- */
+.app-container {
+  display: flex;
+  flex: 1;
+}
+
+.app-sidebar {
+  width: 250px;
+  background: var(--nav-bg);
+  border-right: 1px solid var(--nav-border);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 10px;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  color: var(--nav-text);
+}
+
+.app-sidebar.collapsed {
+  width: 68px;
+}
+
+.sidebar-toggle-btn {
+  background: transparent;
+  border: 1px solid var(--nav-border);
+  color: var(--nav-text);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  cursor: pointer;
+  align-self: flex-end;
+  margin-bottom: 8px;
+  transition: all 0.15s;
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--nav-surface);
+  color: #FFFFFF;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--nav-text);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 13px;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-item:hover {
+  background: var(--nav-hover);
+  color: var(--nav-text-active);
+}
+
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(15, 23, 42, 0.5) 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  border-left: 3px solid var(--emerald);
+}
+
+.nav-item .nav-icon {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.app-sidebar.collapsed .nav-text {
+  display: none;
+}
+
+.app-sidebar.collapsed .sidebar-patient-widget {
+  display: none;
+}
+
+.app-sidebar.collapsed .nav-divider {
+  margin: 8px 0;
+}
+
+.nav-divider {
+  height: 1px;
+  background: var(--nav-border);
+  margin: 12px 6px;
+}
+
+.sidebar-patient-widget {
+  margin-top: auto;
+  background: var(--nav-surface);
+  border: 1px solid var(--nav-border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  font-size: 11.5px;
+  color: #CBD5E1;
+}
+
+.patient-avatar-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.avatar-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--emerald);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.gestational-timeline-bar {
+  background: #334155;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.gestational-progress {
+  background: var(--emerald);
+  height: 100%;
+  width: 85%;
+  border-radius: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Main Content Area
+   -------------------------------------------------------------------------- */
+.app-content {
+  flex: 1;
+  padding: 20px 24px;
+  overflow-y: auto;
+  max-width: 1500px;
+}
+
+/* --------------------------------------------------------------------------
+   Clinical Decision Banner
+   -------------------------------------------------------------------------- */
+.decision-banner {
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 5px solid transparent;
+  box-shadow: var(--shadow-subtle);
+  transition: all 0.2s ease;
+}
+
+.decision-banner.tier-CRITICAL, .decision-banner.tier-RED {
+  background: var(--alert-red-light);
+  border-left-color: var(--alert-red);
+  color: var(--alert-red-dark);
+}
+
+.decision-banner.tier-YELLOW {
+  background: var(--amber-light);
+  border-left-color: var(--amber);
+  color: var(--amber-dark);
+}
+
+.decision-banner.tier-GREEN {
+  background: var(--emerald-light);
+  border-left-color: var(--emerald);
+  color: var(--emerald-dark);
+}
+
+.decision-banner.tier-GATED {
+  background: var(--slate-light);
+  border-left-color: var(--slate);
+  color: var(--slate-dark);
+}
+
+.decision-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.decision-sub {
+  font-size: 12.5px;
+  margin-top: 3px;
+  opacity: 0.95;
+}
+
+/* --------------------------------------------------------------------------
+   Hospital Vital Metric Cards
+   -------------------------------------------------------------------------- */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+}
+
+.metric-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.metric-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+}
+
+.metric-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
+}
+
+.metric-tag.measured { background: var(--emerald-light); color: var(--emerald-dark); border: 1px solid var(--emerald-border); }
+.metric-tag.entered { background: var(--cyan-light); color: #0E7490; border: 1px solid #A5F3FC; }
+.metric-tag.simulated { background: var(--amber-light); color: var(--amber-dark); border: 1px solid var(--amber-border); }
+
+.metric-value-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.metric-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+
+.metric-unit {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.metric-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Clinical Panels & Dark Telemetry Waveforms
+   -------------------------------------------------------------------------- */
+.content-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Oscilloscope Display */
+.telemetry-screen {
+  background: #090D16;
+  border: 1px solid #1E293B;
+  border-radius: var(--radius-sm);
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+}
+
+.telemetry-header {
+  position: absolute;
+  top: 6px;
+  left: 10px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #94A3B8;
+  pointer-events: none;
+}
+
+.telemetry-badge {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  color: #F8FAFC;
+}
+
+canvas.live-waveform {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+
+/* --------------------------------------------------------------------------
+   Hospital Activity Feed
+   -------------------------------------------------------------------------- */
+.activity-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.activity-feed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border-card);
+  font-size: 12px;
+}
+
+.activity-feed-time {
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.activity-feed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+
+.activity-feed-dot.info { background: var(--cyan); }
+.activity-feed-dot.success { background: var(--emerald); }
+.activity-feed-dot.warning { background: var(--amber); }
+.activity-feed-dot.alert { background: var(--alert-red); }
+
+/* --------------------------------------------------------------------------
+   Form Controls & Buttons
+   -------------------------------------------------------------------------- */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin-bottom: 5px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--text-main);
+  background: #FFFFFF;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: var(--emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.form-checkbox-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.checkbox-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.checkbox-tile:hover {
+  background: #FFFFFF;
+  border-color: var(--emerald);
+}
+
+.checkbox-tile.checked {
+  background: var(--emerald-light);
+  border-color: var(--emerald);
+}
+
+.checkbox-tile input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--emerald);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--emerald);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: var(--emerald-dark);
+}
+
+.btn-navy {
+  background: var(--nav-bg);
+  color: #FFFFFF;
+  border: 1px solid var(--nav-border);
+}
+
+.btn-navy:hover {
+  background: var(--nav-surface);
+}
+
+.btn-outline {
+  background: #FFFFFF;
+  border-color: var(--border-card);
+  color: var(--text-main);
+}
+
+.btn-outline:hover {
+  background: var(--bg-app);
+  border-color: var(--text-subtle);
+}
+
+.btn-danger {
+  background: var(--alert-red);
+  color: #FFFFFF;
+}
+
+.btn-danger:hover {
+  background: var(--alert-red-dark);
+}
+
+/* --------------------------------------------------------------------------
+   Clinical Tables
+   -------------------------------------------------------------------------- */
+.clinical-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 6px;
+}
+
+.clinical-table th {
+  text-align: left;
+  padding: 8px 10px;
+  background: var(--bg-app);
+  border-bottom: 2px solid var(--border-card);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.clinical-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-card);
+}
+
+.clinical-table tr:hover td {
+  background: #F8FAFC;
+}
+
+/* --------------------------------------------------------------------------
+   Modal / Drawer Styles (Preview Table, BP Calibration)
+   -------------------------------------------------------------------------- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: #FFFFFF;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-card);
+  width: 90%;
+  max-width: 850px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-float);
+  padding: 24px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-card);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   Subtle Liquid Metal Shimmer (Sparingly in Research Details)
+   -------------------------------------------------------------------------- */
+.liquid-metal-pill {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 40%, #334155 70%, #0F172A 100%);
+  color: #E2E8F0;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Design
+   -------------------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .app-container {
+    flex-direction: column;
+  }
+  .app-sidebar {
+    width: 100% !important;
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--nav-border);
+    padding: 6px 10px;
+  }
+  .sidebar-toggle-btn {
+    display: none;
+  }
+  .sidebar-patient-widget {
+    display: none !important;
+  }
+  .nav-item {
+    white-space: nowrap;
+    padding: 8px 10px;
+  }
+  .app-content {
+    padding: 14px;
+  }
+}

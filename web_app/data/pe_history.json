@@ -1,0 +1,22 @@
+[
+  {
+    "ts": 1792427130.3504496,
+    "date": "3 days ago",
+    "weeks": 32.0,
+    "psi": 22.0,
+    "hr": 78,
+    "bp": "116/74",
+    "status": "GOOD",
+    "simulated": true
+  },
+  {
+    "ts": 1792599930.3504527,
+    "date": "Yesterday",
+    "weeks": 32.5,
+    "psi": 28.5,
+    "hr": 80,
+    "bp": "120/78",
+    "status": "GOOD",
+    "simulated": true
+  }
+]
