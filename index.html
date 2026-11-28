@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MamaGuard — Interactive 3D Exploded Hardware View</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 14px 24px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    h1 { margin: 0; font-size: 18px; color: #2dd4bf; }
+    p { margin: 2px 0 0; font-size: 13px; color: #cbd5e1; }
+    .badge { background: #0d9488; color: #fff; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    model-viewer { width: 100%; flex: 1; background: radial-gradient(circle at center, #334155 0%, #0f172a 100%); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>MamaGuard 3D Exploded CAD — Wrist Monitor + Dual Ankle Bands</h1>
+      <p>Drag to rotate • Scroll to zoom • Includes 42 mm wrist enclosure, proposed pneumatic BP cuff bay &amp; twin BLE ankle ECG/flex pods</p>
+    </div>
+    <span class="badge">SciX India Hackathon 2026 • Engineering</span>
+  </header>
+  <model-viewer
+    src="mamaguard_exploded.glb"
+    alt="MamaGuard 3D Exploded Hardware View"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    exposure="1.1">
+  </model-viewer>
+</body>
+</html>
