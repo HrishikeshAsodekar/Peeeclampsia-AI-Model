@@ -1,34 +1,424 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MamaGuard — Interactive 3D Exploded Hardware View</title>
+  <title>MamaGuard — Interactive 3D Exploded Hardware Assembly</title>
   <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
-    header { padding: 14px 24px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    h1 { margin: 0; font-size: 18px; color: #2dd4bf; }
-    p { margin: 2px 0 0; font-size: 13px; color: #cbd5e1; }
-    .badge { background: #0d9488; color: #fff; padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    model-viewer { width: 100%; flex: 1; background: radial-gradient(circle at center, #334155 0%, #0f172a 100%); }
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --card: #17233b;
+      --border: #273756;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --watch: #38bdf8;
+      --left: #f59e0b;
+      --right: #10b981;
+      --accent: #0ea5e9;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      grid-template-rows: 58px 1fr;
+      width: 100vw; height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      background: rgba(15, 23, 42, 0.96);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px; z-index: 20;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { font-size: 14px; font-weight: 700; margin: 0; color: #f8fafc; }
+    .brand p { font-size: 11px; margin: 2px 0 0; color: var(--muted); }
+    .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; text-decoration: none;
+    }
+    .btn:hover { background: #223354; border-color: #4b6599; }
+    .btn.active { background: var(--accent); color: #04101f; border-color: var(--accent); }
+    .btn.dl { background: #0f766e; border-color: #14b8a6; color: #ecfeff; }
+    .btn.dl:hover { background: #115e59; }
+
+    .viewport {
+      position: relative; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 42%, #1d2b45 0%, #0b1220 78%);
+    }
+    model-viewer {
+      width: 100%; height: 100%;
+      --poster-color: transparent;
+    }
+
+    /* 3D Hotspot Pins */
+    .Hotspot {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(11, 18, 32, 0.88);
+      border: 1.5px solid var(--watch);
+      border-radius: 999px;
+      padding: 2px 8px 2px 3px;
+      color: #f8fafc;
+      font-size: 10.5px; font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+      transform: translate(0, -50%);
+    }
+    .Hotspot.g-left { border-color: var(--left); }
+    .Hotspot.g-right { border-color: var(--right); }
+    .Hotspot:hover, .Hotspot.selected {
+      background: #1e293b; transform: translate(0, -50%) scale(1.06); z-index: 30;
+    }
+    .Hotspot.selected { box-shadow: 0 0 0 2px #fff, 0 4px 14px rgba(0,0,0,0.6); }
+    .Hotspot.hidden-pin { display: none !important; }
+    .pin-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--watch); color: #04101f;
+      font-size: 9.5px; font-weight: 800; flex-shrink: 0;
+    }
+    .g-left .pin-num { background: var(--left); }
+    .g-right .pin-num { background: var(--right); }
+    .HotspotAnnotation { line-height: 1.1; }
+    body.hide-labels .HotspotAnnotation { display: none; }
+    body.hide-labels .Hotspot { padding: 2px; }
+
+    /* Active Part HUD Card */
+    .part-hud {
+      position: absolute; left: 16px; bottom: 16px; max-width: 390px;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; z-index: 15;
+    }
+    .part-hud .tag {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; color: var(--watch); margin-bottom: 3px;
+    }
+    .part-hud h3 { margin: 0 0 4px; font-size: 14px; color: #f8fafc; }
+    .part-hud p { margin: 0; font-size: 12px; color: #cbd5e1; line-height: 1.4; }
+
+    /* Sidebar */
+    aside {
+      background: var(--panel); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .aside-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    .aside-head h2 { font-size: 13px; margin: 0 0 4px; }
+    .aside-head p { font-size: 11px; margin: 0; color: var(--muted); line-height: 1.35; }
+    .comp-list {
+      flex: 1; overflow-y: auto; padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--muted); margin: 8px 2px 2px;
+    }
+    .comp-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; cursor: pointer;
+      text-align: left; color: var(--text); transition: all 0.15s ease;
+    }
+    .comp-item:hover { border-color: #60a5fa; background: #1e2d4d; }
+    .comp-item.active { border-color: #38bdf8; background: #1c3259; }
+    .comp-badge {
+      width: 20px; height: 20px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; color: #04101f; flex-shrink: 0; margin-top: 1px;
+    }
+    .b-watch { background: var(--watch); }
+    .b-left { background: var(--left); }
+    .b-right { background: var(--right); }
+    .comp-meta h4 { margin: 0; font-size: 12px; font-weight: 600; color: #f8fafc; }
+    .comp-meta span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr 220px; }
+      aside { border-left: none; border-top: 1px solid var(--border); }
+      .part-hud { display: none; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>MamaGuard 3D Exploded CAD — Wrist Monitor + Dual Ankle Bands</h1>
-      <p>Drag to rotate • Scroll to zoom • Includes 42 mm wrist enclosure, proposed pneumatic BP cuff bay &amp; twin BLE ankle ECG/flex pods</p>
-    </div>
-    <span class="badge">SciX India Hackathon 2026 • Engineering</span>
-  </header>
-  <model-viewer
-    src="mamaguard_exploded.glb"
-    alt="MamaGuard 3D Exploded Hardware View"
-    camera-controls
-    auto-rotate
-    shadow-intensity="1"
-    exposure="1.1">
-  </model-viewer>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>MamaGuard — Full 3D Exploded Hardware View</h1>
+        <p>Main 42mm Watch + Left Ankle Band (Compact 23.5mm Pod) + Right Ankle Band (Compact 23.5mm Pod)</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn active" data-filter="All">All (33)</button>
+        <button class="btn" data-filter="Watch">Main Watch</button>
+        <button class="btn" data-filter="Left Ankle Band">Left Ankle Band</button>
+        <button class="btn" data-filter="Right Ankle Band">Right Ankle Band</button>
+        <button class="btn" id="toggleLabels">Hide 3D Labels</button>
+        <button class="btn" id="resetView">Reset View</button>
+        <a class="btn dl" href="wrist_maternal_monitor_exploded.blend" download>Download .blend</a>
+      </div>
+    </header>
+
+    <main class="viewport">
+      <model-viewer id="mv"
+        src="mamaguard_exploded.glb"
+        alt="MamaGuard exploded wearable hardware assembly"
+        camera-controls
+        shadow-intensity="0.85"
+        exposure="1.05"
+        camera-target="0m 0.02m 0m"
+        camera-orbit="8deg 76deg 0.56m"
+        min-camera-orbit="auto auto 0.08m"
+        max-camera-orbit="auto auto 1.2m"
+        interaction-prompt="none">
+    <button class="Hotspot g-watch" slot="hotspot-w_glass" data-id="w_glass" data-group="Watch" data-position="0.0m 0.1582m -0.0m" data-normal="0.0 0.25 1.0" data-label="Sapphire Cover Glass (38x1.1mm)" data-desc="Front optical cover with black perimeter mask" data-visibility-attribute="visible">
+      <span class="pin-num">1</span>
+      <span class="HotspotAnnotation">Sapphire Cover Glass (38x1.1mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_amoled" data-id="w_amoled" data-group="Watch" data-position="0.0m 0.13557m -0.0m" data-normal="0.0 0.25 1.0" data-label="Round AMOLED Display (33mm)" data-desc="1.3&quot; circular status display + FPC ribbon" data-visibility-attribute="visible">
+      <span class="pin-num">2</span>
+      <span class="HotspotAnnotation">Round AMOLED Display (33mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_midframe" data-id="w_midframe" data-group="Watch" data-position="0.0m 0.103m -0.0m" data-normal="0.0 0.25 1.0" data-label="Plastic Mid-Frame (42x14mm)" data-desc="MJF Nylon / PC-ABS chassis with air ports & wake button" data-visibility-attribute="visible">
+      <span class="pin-num">3</span>
+      <span class="HotspotAnnotation">Plastic Mid-Frame (42x14mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_cuff" data-id="w_cuff" data-group="Watch" data-position="0.0m 0.07128m 0.07858m" data-normal="0.0 0.25 1.0" data-label="22mm Cuff Strap + BP Airbag (Proposed)" data-desc="Inflatable inner TPU bladder inside 22mm strap for cuff-calibrated BP" data-visibility-attribute="visible">
+      <span class="pin-num">4</span>
+      <span class="HotspotAnnotation">22mm Cuff Strap + BP Airbag (Proposed)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_pump" data-id="w_pump" data-group="Watch" data-position="-0.0012m 0.07935m -0.0015m" data-normal="0.0 0.25 1.0" data-label="Piezo Micro-Pump (16x16mm)" data-desc="Proposed micro-pneumatic pump & dual-port air manifold" data-visibility-attribute="visible">
+      <span class="pin-num">5</span>
+      <span class="HotspotAnnotation">Piezo Micro-Pump (16x16mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_valve" data-id="w_valve" data-group="Watch" data-position="0.0046m 0.08535m 0.0098m" data-normal="0.0 0.25 1.0" data-label="Bleed Valve + 300mmHg MEMS Sensor" data-desc="Controlled deflation valve & pressure transducer" data-visibility-attribute="visible">
+      <span class="pin-num">6</span>
+      <span class="HotspotAnnotation">Bleed Valve + 300mmHg MEMS Sensor</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_batt" data-id="w_batt" data-group="Watch" data-position="-0.0008m 0.0526m -0.0m" data-normal="0.0 0.25 1.0" data-label="140mAh LiPo Pouch + PCM" data-desc="22x28x3.5mm pouch cell powering 24/7 monitoring" data-visibility-attribute="visible">
+      <span class="pin-num">7</span>
+      <span class="HotspotAnnotation">140mAh LiPo Pouch + PCM</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_foam" data-id="w_foam" data-group="Watch" data-position="-0.0008m 0.03275m -0.0m" data-normal="0.0 0.25 1.0" data-label="Poron Foam Spacer (0.2mm)" data-desc="Mechanical cushion isolating battery from PCB ICs" data-visibility-attribute="visible">
+      <span class="pin-num">8</span>
+      <span class="HotspotAnnotation">Poron Foam Spacer (0.2mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_mcu" data-id="w_mcu" data-group="Watch" data-position="-0.0015m 0.0151m -0.0028m" data-normal="0.0 0.25 1.0" data-label="Main MCU + BLE 5.0 SoC (8x8mm)" data-desc="Dual-core wireless microcontroller + 32Mbit flash" data-visibility-attribute="visible">
+      <span class="pin-num">9</span>
+      <span class="HotspotAnnotation">Main MCU + BLE 5.0 SoC (8x8mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_pmic" data-id="w_pmic" data-group="Watch" data-position="0.004m 0.01498m 0.0062m" data-normal="0.0 0.25 1.0" data-label="PMIC + Fuel Gauge + Pump Driver" data-desc="BQ25120A charger/buck + MAX17048 gauge + H-bridge driver" data-visibility-attribute="visible">
+      <span class="pin-num">10</span>
+      <span class="HotspotAnnotation">PMIC + Fuel Gauge + Pump Driver</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_ant" data-id="w_ant" data-group="Watch" data-position="0.015m 0.01513m -0.0035m" data-normal="0.0 0.25 1.0" data-label="2.4 GHz Chip Antenna + Keepout" data-desc="5.5x16mm copper-free RF keepout for BLE/Wi-Fi" data-visibility-attribute="visible">
+      <span class="pin-num">11</span>
+      <span class="HotspotAnnotation">2.4 GHz Chip Antenna + Keepout</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_pcb" data-id="w_pcb" data-group="Watch" data-position="-0.00097m 0.00325m -0.0m" data-normal="0.0 0.25 1.0" data-label="4-Layer Rigid Main PCB (35mm)" data-desc="0.8mm 4-layer stackup with ECG guard traces" data-visibility-attribute="visible">
+      <span class="pin-num">12</span>
+      <span class="HotspotAnnotation">4-Layer Rigid Main PCB (35mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_ppg_ic" data-id="w_ppg_ic" data-group="Watch" data-position="0.0m -0.00892m -0.0m" data-normal="0.0 0.25 1.0" data-label="MAX30101 PPG / SpO2 Sensor" data-desc="Green/Red (660nm)/IR (880nm) optical pulse & hypoxia AFE" data-visibility-attribute="visible">
+      <span class="pin-num">13</span>
+      <span class="HotspotAnnotation">MAX30101 PPG / SpO2 Sensor</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_ecg_ic" data-id="w_ecg_ic" data-group="Watch" data-position="-0.0075m -0.00845m -0.0038m" data-normal="0.0 0.25 1.0" data-label="MAX30001 ECG + BioZ AFE" data-desc="Biopotential front-end synchronized to wrist + ankle leads" data-visibility-attribute="visible">
+      <span class="pin-num">14</span>
+      <span class="HotspotAnnotation">MAX30001 ECG + BioZ AFE</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_temp_ic" data-id="w_temp_ic" data-group="Watch" data-position="0.0m -0.00853m 0.0085m" data-normal="0.0 0.25 1.0" data-label="TMP117 Skin Temp IC (±0.1°C)" data-desc="Precision peripheral vasoconstriction temperature sensor" data-visibility-attribute="visible">
+      <span class="pin-num">15</span>
+      <span class="HotspotAnnotation">TMP117 Skin Temp IC (±0.1°C)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_imu_ic" data-id="w_imu_ic" data-group="Watch" data-position="0.0062m -0.00855m 0.0045m" data-normal="0.0 0.25 1.0" data-label="BMI270 6-Axis Motion IMU" data-desc="Reference for conditional NLMS filter & 0.12g quality gate" data-visibility-attribute="visible">
+      <span class="pin-num">16</span>
+      <span class="HotspotAnnotation">BMI270 6-Axis Motion IMU</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_spring" data-id="w_spring" data-group="Watch" data-position="-0.01285m -0.02209m -0.0m" data-normal="0.0 0.25 1.0" data-label="RA ECG Spring + 0.3mm Thermal Pad" data-desc="Electrical & thermal bridge to backplate" data-visibility-attribute="visible">
+      <span class="pin-num">17</span>
+      <span class="HotspotAnnotation">RA ECG Spring + 0.3mm Thermal Pad</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_back" data-id="w_back" data-group="Watch" data-position="0.0m -0.0555m -0.0m" data-normal="0.0 0.25 1.0" data-label="Back Cover + IP67 O-Ring (40mm)" data-desc="Sealed skin-side housing with M1.2 screws & charging pogo pads" data-visibility-attribute="visible">
+      <span class="pin-num">18</span>
+      <span class="HotspotAnnotation">Back Cover + IP67 O-Ring (40mm)</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_ppg_led" data-id="w_ppg_led" data-group="Watch" data-position="0.0m -0.04305m -0.0m" data-normal="0.0 0.25 1.0" data-label="Optical Dome + Red Cubical PPG LED" data-desc="0.8mm raised optical window for snug skin coupling" data-visibility-attribute="visible">
+      <span class="pin-num">19</span>
+      <span class="HotspotAnnotation">Optical Dome + Red Cubical PPG LED</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_temp_btn" data-id="w_temp_btn" data-group="Watch" data-position="0.0m -0.0707m 0.0085m" data-normal="0.0 0.25 1.0" data-label="3mm 316L Skin Temp Contact Button" data-desc="Direct thermal contact button behind slotted PCB" data-visibility-attribute="visible">
+      <span class="pin-num">20</span>
+      <span class="HotspotAnnotation">3mm 316L Skin Temp Contact Button</span>
+    </button>
+    <button class="Hotspot g-watch" slot="hotspot-w_ecg_ring" data-id="w_ecg_ring" data-group="Watch" data-position="0.0m -0.07056m -0.0m" data-normal="0.0 0.25 1.0" data-label="316L Stainless ECG Ring Electrode" data-desc="390 mm² dry skin electrode forming Lead-I + 3-Lead vector" data-visibility-attribute="visible">
+      <span class="pin-num">21</span>
+      <span class="HotspotAnnotation">316L Stainless ECG Ring Electrode</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_shell" data-id="a1_shell" data-group="Left Ankle Band" data-position="-0.15m 0.0726m -0.0m" data-normal="0.0 0.25 1.0" data-label="Compact Top Pod Shell (23.5mm)" data-desc="Shortened low-profile ankle enclosure + status LED" data-visibility-attribute="visible">
+      <span class="pin-num">22</span>
+      <span class="HotspotAnnotation">Compact Top Pod Shell (23.5mm)</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_batt" data-id="a1_batt" data-group="Left Ankle Band" data-position="-0.15m 0.05m -0.0m" data-normal="0.0 0.25 1.0" data-label="Compact LiPo Cell + PCM" data-desc="Lightweight wearable battery inside compact ankle pod" data-visibility-attribute="visible">
+      <span class="pin-num">23</span>
+      <span class="HotspotAnnotation">Compact LiPo Cell + PCM</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_pcb" data-id="a1_pcb" data-group="Left Ankle Band" data-position="-0.15574m 0.0283m -0.001m" data-normal="0.0 0.25 1.0" data-label="Compact Ankle PCB + BLE SoC + ECG AFE" data-desc="Shortened 18.4mm leg-band controller + BLE 5.0 + ECG AFE" data-visibility-attribute="visible">
+      <span class="pin-num">24</span>
+      <span class="HotspotAnnotation">Compact Ankle PCB + BLE SoC + ECG AFE</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_plate" data-id="a1_plate" data-group="Left Ankle Band" data-position="-0.15m -0.01155m -0.0m" data-normal="0.0 0.25 1.0" data-label="Bottom Skin Plate + Charge Pads" data-desc="Skin-facing pod base with magnetic charge pads" data-visibility-attribute="visible">
+      <span class="pin-num">25</span>
+      <span class="HotspotAnnotation">Bottom Skin Plate + Charge Pads</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_elec" data-id="a1_elec" data-group="Left Ankle Band" data-position="-0.1522m -0.0237m -0.0m" data-normal="0.0 0.25 1.0" data-label="Dry 316L Leg ECG Electrode" data-desc="Left ankle limb electrode for complete 3-Lead ECG" data-visibility-attribute="visible">
+      <span class="pin-num">26</span>
+      <span class="HotspotAnnotation">Dry 316L Leg ECG Electrode</span>
+    </button>
+    <button class="Hotspot g-left" slot="hotspot-a1_flex" data-id="a1_flex" data-group="Left Ankle Band" data-position="-0.14093m -0.0561m -0.0m" data-normal="0.0 0.25 1.0" data-label="2.2&quot; Resistive Flex Edema Sensor + Strap" data-desc="Kapton flex strip tracking ankle circumference / pedal edema swelling" data-visibility-attribute="visible">
+      <span class="pin-num">27</span>
+      <span class="HotspotAnnotation">2.2" Resistive Flex Edema Sensor + Strap</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_shell" data-id="a2_shell" data-group="Right Ankle Band" data-position="0.15m 0.0726m -0.0m" data-normal="0.0 0.25 1.0" data-label="Compact Top Pod Shell (23.5mm)" data-desc="Shortened low-profile right ankle enclosure + status LED" data-visibility-attribute="visible">
+      <span class="pin-num">28</span>
+      <span class="HotspotAnnotation">Compact Top Pod Shell (23.5mm)</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_batt" data-id="a2_batt" data-group="Right Ankle Band" data-position="0.15m 0.05m -0.0m" data-normal="0.0 0.25 1.0" data-label="Compact LiPo Cell + PCM" data-desc="Lightweight wearable battery inside compact right ankle pod" data-visibility-attribute="visible">
+      <span class="pin-num">29</span>
+      <span class="HotspotAnnotation">Compact LiPo Cell + PCM</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_pcb" data-id="a2_pcb" data-group="Right Ankle Band" data-position="0.14426m 0.0283m -0.001m" data-normal="0.0 0.25 1.0" data-label="Compact Ankle PCB + BLE SoC + ECG AFE" data-desc="Shortened 18.4mm leg-band controller + BLE 5.0 + ECG AFE" data-visibility-attribute="visible">
+      <span class="pin-num">30</span>
+      <span class="HotspotAnnotation">Compact Ankle PCB + BLE SoC + ECG AFE</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_plate" data-id="a2_plate" data-group="Right Ankle Band" data-position="0.15m -0.01155m -0.0m" data-normal="0.0 0.25 1.0" data-label="Bottom Skin Plate + Charge Pads" data-desc="Skin-facing pod base with magnetic charge pads" data-visibility-attribute="visible">
+      <span class="pin-num">31</span>
+      <span class="HotspotAnnotation">Bottom Skin Plate + Charge Pads</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_elec" data-id="a2_elec" data-group="Right Ankle Band" data-position="0.1478m -0.0237m -0.0m" data-normal="0.0 0.25 1.0" data-label="Dry 316L Leg ECG Electrode" data-desc="Right ankle limb electrode completing 3-Lead ECG triangle" data-visibility-attribute="visible">
+      <span class="pin-num">32</span>
+      <span class="HotspotAnnotation">Dry 316L Leg ECG Electrode</span>
+    </button>
+    <button class="Hotspot g-right" slot="hotspot-a2_flex" data-id="a2_flex" data-group="Right Ankle Band" data-position="0.15907m -0.0561m -0.0m" data-normal="0.0 0.25 1.0" data-label="2.2&quot; Resistive Flex Edema Sensor + Strap" data-desc="Kapton flex strip tracking bilateral ankle edema & PPH trend" data-visibility-attribute="visible">
+      <span class="pin-num">33</span>
+      <span class="HotspotAnnotation">2.2" Resistive Flex Edema Sensor + Strap</span>
+    </button>
+      </model-viewer>
+
+      <div class="part-hud" id="partHud">
+        <div class="tag" id="hudTag">Click any numbered pin or sidebar part</div>
+        <h3 id="hudTitle">3-Unit Exploded Assembly (33 Labeled Parts)</h3>
+        <p id="hudDesc">Left and Right Ankle Bands are strictly separated with compacted 23.5mm pods (18.4mm BLE SoC + ECG AFE PCB) and 2.2&quot; resistive flex edema strips.</p>
+      </div>
+    </main>
+
+    <aside>
+      <div class="aside-head">
+        <h2>Component Bill of Parts (33)</h2>
+        <p>Click any component to zoom the 3D camera directly onto its exploded layer.</p>
+      </div>
+      <div class="comp-list" id="compList"></div>
+    </aside>
+  </div>
+
+  <script>
+    const hotspots = [{"id": "w_glass", "group": "Watch", "label": "Sapphire Cover Glass (38x1.1mm)", "desc": "Front optical cover with black perimeter mask", "obj": "CoverGlass_38mm", "position": [0.0, 0.1582, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_amoled", "group": "Watch", "label": "Round AMOLED Display (33mm)", "desc": "1.3\" circular status display + FPC ribbon", "obj": "Display_AMOLED_ActiveArea", "position": [0.0, 0.13557, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_midframe", "group": "Watch", "label": "Plastic Mid-Frame (42x14mm)", "desc": "MJF Nylon / PC-ABS chassis with air ports & wake button", "obj": "MidFrame_PlasticCase_42mm", "position": [0.0, 0.103, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_cuff", "group": "Watch", "label": "22mm Cuff Strap + BP Airbag (Proposed)", "desc": "Inflatable inner TPU bladder inside 22mm strap for cuff-calibrated BP", "obj": "BP_Cuff_Airbag_Bot", "position": [0.0, 0.07128, 0.07858], "normal": [0.0, 0.25, 1.0]}, {"id": "w_pump", "group": "Watch", "label": "Piezo Micro-Pump (16x16mm)", "desc": "Proposed micro-pneumatic pump & dual-port air manifold", "obj": "BP_PiezoMicroPump_Housing", "position": [-0.0012, 0.07935, -0.0015], "normal": [0.0, 0.25, 1.0]}, {"id": "w_valve", "group": "Watch", "label": "Bleed Valve + 300mmHg MEMS Sensor", "desc": "Controlled deflation valve & pressure transducer", "obj": "BP_MEMS_PressureSensor_300mmHg", "position": [0.0046, 0.08535, 0.0098], "normal": [0.0, 0.25, 1.0]}, {"id": "w_batt", "group": "Watch", "label": "140mAh LiPo Pouch + PCM", "desc": "22x28x3.5mm pouch cell powering 24/7 monitoring", "obj": "Battery_LiPo_140mAh_22x28", "position": [-0.0008, 0.0526, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_foam", "group": "Watch", "label": "Poron Foam Spacer (0.2mm)", "desc": "Mechanical cushion isolating battery from PCB ICs", "obj": "Foam_Gap_02mm", "position": [-0.0008, 0.03275, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_mcu", "group": "Watch", "label": "Main MCU + BLE 5.0 SoC (8x8mm)", "desc": "Dual-core wireless microcontroller + 32Mbit flash", "obj": "IC_MCU_BLE_SoC_8x8", "position": [-0.0015, 0.0151, -0.0028], "normal": [0.0, 0.25, 1.0]}, {"id": "w_pmic", "group": "Watch", "label": "PMIC + Fuel Gauge + Pump Driver", "desc": "BQ25120A charger/buck + MAX17048 gauge + H-bridge driver", "obj": "PMIC_BQ25120A_Grouped", "position": [0.004, 0.01498, 0.0062], "normal": [0.0, 0.25, 1.0]}, {"id": "w_ant", "group": "Watch", "label": "2.4 GHz Chip Antenna + Keepout", "desc": "5.5x16mm copper-free RF keepout for BLE/Wi-Fi", "obj": "RF_BLE_ChipAntenna_24GHz", "position": [0.015, 0.01513, -0.0035], "normal": [0.0, 0.25, 1.0]}, {"id": "w_pcb", "group": "Watch", "label": "4-Layer Rigid Main PCB (35mm)", "desc": "0.8mm 4-layer stackup with ECG guard traces", "obj": "MainPCB_35mm_4Layer", "position": [-0.00097, 0.00325, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_ppg_ic", "group": "Watch", "label": "MAX30101 PPG / SpO2 Sensor", "desc": "Green/Red (660nm)/IR (880nm) optical pulse & hypoxia AFE", "obj": "Sensor_MAX30101_PPG_SpO2", "position": [0.0, -0.00892, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_ecg_ic", "group": "Watch", "label": "MAX30001 ECG + BioZ AFE", "desc": "Biopotential front-end synchronized to wrist + ankle leads", "obj": "Sensor_MAX30001_ECG_BioZ_AFE", "position": [-0.0075, -0.00845, -0.0038], "normal": [0.0, 0.25, 1.0]}, {"id": "w_temp_ic", "group": "Watch", "label": "TMP117 Skin Temp IC (\u00b10.1\u00b0C)", "desc": "Precision peripheral vasoconstriction temperature sensor", "obj": "Sensor_TMP117_SkinTemp", "position": [0.0, -0.00853, 0.0085], "normal": [0.0, 0.25, 1.0]}, {"id": "w_imu_ic", "group": "Watch", "label": "BMI270 6-Axis Motion IMU", "desc": "Reference for conditional NLMS filter & 0.12g quality gate", "obj": "Sensor_BMI270_WristIMU", "position": [0.0062, -0.00855, 0.0045], "normal": [0.0, 0.25, 1.0]}, {"id": "w_spring", "group": "Watch", "label": "RA ECG Spring + 0.3mm Thermal Pad", "desc": "Electrical & thermal bridge to backplate", "obj": "ECG_RA_Spring_Contact", "position": [-0.01285, -0.02209, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_back", "group": "Watch", "label": "Back Cover + IP67 O-Ring (40mm)", "desc": "Sealed skin-side housing with M1.2 screws & charging pogo pads", "obj": "BackCover_Plate_40mm", "position": [0.0, -0.0555, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_ppg_led", "group": "Watch", "label": "Optical Dome + Red Cubical PPG LED", "desc": "0.8mm raised optical window for snug skin coupling", "obj": "PPG_Sensor_Red_CubicalLED", "position": [0.0, -0.04305, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "w_temp_btn", "group": "Watch", "label": "3mm 316L Skin Temp Contact Button", "desc": "Direct thermal contact button behind slotted PCB", "obj": "SkinTemp_Button_3mm", "position": [0.0, -0.0707, 0.0085], "normal": [0.0, 0.25, 1.0]}, {"id": "w_ecg_ring", "group": "Watch", "label": "316L Stainless ECG Ring Electrode", "desc": "390 mm\u00b2 dry skin electrode forming Lead-I + 3-Lead vector", "obj": "ECG_Electrode1_316L_Ring", "position": [0.0, -0.07056, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_shell", "group": "Left Ankle Band", "label": "Compact Top Pod Shell (23.5mm)", "desc": "Shortened low-profile ankle enclosure + status LED", "obj": "AnkleBand1_SlimShell_Top", "position": [-0.15, 0.0726, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_batt", "group": "Left Ankle Band", "label": "Compact LiPo Cell + PCM", "desc": "Lightweight wearable battery inside compact ankle pod", "obj": "AnkleBand1_LiPo_Battery_SideBySide", "position": [-0.15, 0.05, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_pcb", "group": "Left Ankle Band", "label": "Compact Ankle PCB + BLE SoC + ECG AFE", "desc": "Shortened 18.4mm leg-band controller + BLE 5.0 + ECG AFE", "obj": "AnkleBand1_BLE_SoC_5x5", "position": [-0.15574, 0.0283, -0.001], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_plate", "group": "Left Ankle Band", "label": "Bottom Skin Plate + Charge Pads", "desc": "Skin-facing pod base with magnetic charge pads", "obj": "AnkleBand1_BottomSkinPlate", "position": [-0.15, -0.01155, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_elec", "group": "Left Ankle Band", "label": "Dry 316L Leg ECG Electrode", "desc": "Left ankle limb electrode for complete 3-Lead ECG", "obj": "AnkleBand1_ECG_Electrode_316L", "position": [-0.1522, -0.0237, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a1_flex", "group": "Left Ankle Band", "label": "2.2\" Resistive Flex Edema Sensor + Strap", "desc": "Kapton flex strip tracking ankle circumference / pedal edema swelling", "obj": "AnkleBand1_FlexSensor_GoldSegments", "position": [-0.14093, -0.0561, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_shell", "group": "Right Ankle Band", "label": "Compact Top Pod Shell (23.5mm)", "desc": "Shortened low-profile right ankle enclosure + status LED", "obj": "AnkleBand2_SlimShell_Top", "position": [0.15, 0.0726, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_batt", "group": "Right Ankle Band", "label": "Compact LiPo Cell + PCM", "desc": "Lightweight wearable battery inside compact right ankle pod", "obj": "AnkleBand2_LiPo_Battery_SideBySide", "position": [0.15, 0.05, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_pcb", "group": "Right Ankle Band", "label": "Compact Ankle PCB + BLE SoC + ECG AFE", "desc": "Shortened 18.4mm leg-band controller + BLE 5.0 + ECG AFE", "obj": "AnkleBand2_BLE_SoC_5x5", "position": [0.14426, 0.0283, -0.001], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_plate", "group": "Right Ankle Band", "label": "Bottom Skin Plate + Charge Pads", "desc": "Skin-facing pod base with magnetic charge pads", "obj": "AnkleBand2_BottomSkinPlate", "position": [0.15, -0.01155, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_elec", "group": "Right Ankle Band", "label": "Dry 316L Leg ECG Electrode", "desc": "Right ankle limb electrode completing 3-Lead ECG triangle", "obj": "AnkleBand2_ECG_Electrode_316L", "position": [0.1478, -0.0237, -0.0], "normal": [0.0, 0.25, 1.0]}, {"id": "a2_flex", "group": "Right Ankle Band", "label": "2.2\" Resistive Flex Edema Sensor + Strap", "desc": "Kapton flex strip tracking bilateral ankle edema & PPH trend", "obj": "AnkleBand2_FlexSensor_GoldSegments", "position": [0.15907, -0.0561, -0.0], "normal": [0.0, 0.25, 1.0]}];
+    const mv = document.getElementById('mv');
+    const compList = document.getElementById('compList');
+    const hudTag = document.getElementById('hudTag');
+    const hudTitle = document.getElementById('hudTitle');
+    const hudDesc = document.getElementById('hudDesc');
+    const toggleLabelsBtn = document.getElementById('toggleLabels');
+    const resetViewBtn = document.getElementById('resetView');
+    const filterBtns = document.querySelectorAll('.toolbar .btn[data-filter]');
+
+    const groupViews = {
+      "All": { target: "0m 0.02m 0m", orbit: "8deg 76deg 0.56m" },
+      "Watch": { target: "0m 0.04m 0m", orbit: "14deg 76deg 0.36m" },
+      "Left Ankle Band": { target: "-0.15m 0.01m 0m", orbit: "16deg 76deg 0.25m" },
+      "Right Ankle Band": { target: "0.15m 0.01m 0m", orbit: "-16deg 76deg 0.25m" }
+    };
+
+    let currentFilter = "All";
+
+    function selectPart(h) {
+      document.querySelectorAll('.Hotspot').forEach(b => b.classList.toggle('selected', b.dataset.id === h.id));
+      document.querySelectorAll('.comp-item').forEach(b => b.classList.toggle('active', b.dataset.id === h.id));
+      hudTag.textContent = h.group;
+      hudTitle.textContent = h.label;
+      hudDesc.textContent = h.desc;
+      const [px, py, pz] = h.position;
+      mv.cameraTarget = `${px}m ${py}m ${pz}m`;
+      mv.cameraOrbit = h.group === "Right Ankle Band" ? "-18deg 74deg 0.16m" : "18deg 74deg 0.16m";
+    }
+
+    function renderSidebar() {
+      compList.innerHTML = "";
+      const groups = ["Watch", "Left Ankle Band", "Right Ankle Band"];
+      groups.forEach(g => {
+        if (currentFilter !== "All" && currentFilter !== g) return;
+        const gTitle = document.createElement('div');
+        gTitle.className = 'group-title';
+        gTitle.textContent = g === "Watch" ? "Main Wrist Watch (42mm)" : g + " (Compact 23.5mm Pod)";
+        compList.appendChild(gTitle);
+
+        hotspots.forEach((h, idx) => {
+          if (h.group !== g) return;
+          const btn = document.createElement('button');
+          btn.className = 'comp-item';
+          btn.dataset.id = h.id;
+          const bcls = g === "Watch" ? "b-watch" : (g === "Left Ankle Band" ? "b-left" : "b-right");
+          btn.innerHTML = `<span class="comp-badge ${bcls}">${idx + 1}</span><div class="comp-meta"><h4>${h.label}</h4><span>${h.desc}</span></div>`;
+          btn.onclick = () => selectPart(h);
+          compList.appendChild(btn);
+        });
+      });
+    }
+
+    function applyFilter(filter) {
+      currentFilter = filter;
+      filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+      document.querySelectorAll('.Hotspot').forEach(pin => {
+        const show = (filter === "All" || pin.dataset.group === filter);
+        pin.classList.toggle('hidden-pin', !show);
+      });
+      const v = groupViews[filter];
+      mv.cameraTarget = v.target;
+      mv.cameraOrbit = v.orbit;
+      renderSidebar();
+    }
+
+    document.querySelectorAll('.Hotspot').forEach((pin, idx) => {
+      pin.addEventListener('click', () => selectPart(hotspots[idx]));
+    });
+
+    filterBtns.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
+
+    toggleLabelsBtn.addEventListener('click', () => {
+      const hidden = document.body.classList.toggle('hide-labels');
+      toggleLabelsBtn.textContent = hidden ? "Show 3D Labels" : "Hide 3D Labels";
+    });
+
+    resetViewBtn.addEventListener('click', () => {
+      document.querySelectorAll('.Hotspot').forEach(b => b.classList.remove('selected'));
+      document.querySelectorAll('.comp-item').forEach(b => b.classList.remove('active'));
+      applyFilter(currentFilter);
+    });
+
+    renderSidebar();
+  </script>
 </body>
 </html>
